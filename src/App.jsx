@@ -1,316 +1,233 @@
-
-import { useState, useEffect } from "react";
-
+import { useState, useCallback } from "react";
 import {
-  BrowserRouter,
-  Routes,
-  Route,
-  Link,
-  Navigate,
-  useNavigate,
+    BrowserRouter,
+    Routes,
+    Route,
+    Link,
+    Navigate
 } from "react-router-dom";
 
-import Home from "./pages/Home.jsx";
-import Items from "./pages/Items.jsx";
-import ItemDetails from "./pages/ItemDetails.jsx";
+import Home from "./pages/Home";
+import Register from "./pages/Register";
+import Login from "./pages/Login";
+import Items from "./pages/Items";
+import ItemDetails from "./pages/ItemDetails";
+import AssignmentForm from "./pages/AssignmentForm";
+import { apiRequest } from "./api";
 
 import "./App.css";
 
-const API_URL = "http://localhost:3000";
-
-// Login page
-function Login({ onLogin }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setError("");
-
-    if (!email.trim() || !password) {
-      setError("Please enter both email and password.");
-      return;
+// Prevent unauthorized access to protected pages
+function ProtectedRoute({ token, children }) {
+    if (!token) {
+        return <Navigate to="/login" replace />;
     }
 
-    setLoading(true);
-
-    try {
-      const response = await fetch(`${API_URL}/api/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await response.json();
-
-      if (response.status === 401) {
-        throw new Error("Invalid email or password.");
-      }
-
-      if (!response.ok) {
-        throw new Error(data.error || "Login failed.");
-      }
-
-      onLogin(data.token, data.user);
-    } catch (err) {
-      setError(err.message || "Unable to connect to the server.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <main className="login-page">
-      <h2>Login to StudySync</h2>
-      <p>Sign in to access your student dashboard.</p>
-
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter your email"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter your password"
-          />
-        </div>
-
-        {error && <p role="alert">{error}</p>}
-
-        <button type="submit" disabled={loading}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
-      </form>
-    </main>
-  );
+    return children;
 }
 
-// Protected dashboard
-function Dashboard({ token }) {
-  const [profile, setProfile] = useState(null);
-  const [error, setError] = useState("");
-  const [adminMessage, setAdminMessage] = useState("");
-  const [loading, setLoading] = useState(true);
+export default function App() {
+    const [token, setToken] = useState(
+        () => sessionStorage.getItem("studysync_token")
+    );
 
-  useEffect(() => {
-    async function loadProfile() {
-      try {
-        const response = await fetch(`${API_URL}/api/me`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-
-        if (response.status === 401) {
-          throw new Error("401: You are not authenticated. Please log in again.");
+    const [user, setUser] = useState(() => {
+        try {
+            return JSON.parse(
+                sessionStorage.getItem("studysync_user")
+            );
+        } catch {
+            return null;
         }
+    });
 
-        if (response.status === 403) {
-          throw new Error("403: You are not allowed to access this information.");
+    // Save authentication information
+    function handleLogin(newToken, newUser) {
+        setToken(newToken);
+        setUser(newUser);
+
+        sessionStorage.setItem(
+            "studysync_token",
+            newToken
+        );
+
+        sessionStorage.setItem(
+            "studysync_user",
+            JSON.stringify(newUser)
+        );
+    }
+
+    // Clear authentication information
+    const handleLogout = useCallback(() => {
+        setToken(null);
+        setUser(null);
+
+        sessionStorage.removeItem("studysync_token");
+        sessionStorage.removeItem("studysync_user");
+    }, []);
+
+    // Send logout request to backend
+    async function logout() {
+        try {
+            await apiRequest(
+                "/api/auth/logout",
+                "POST",
+                null,
+                token
+            );
+        } catch (error) {
+            console.error("Logout request failed.");
+        } finally {
+            handleLogout();
         }
-
-        if (!response.ok) {
-          throw new Error(data.error || "Could not load profile.");
-        }
-
-        setProfile(data);
-      } catch (err) {
-        setError(err.message || "Unable to load profile.");
-      } finally {
-        setLoading(false);
-      }
     }
 
-    loadProfile();
-  }, [token]);
+    return (
+        <BrowserRouter>
+            <div className="app-container">
 
-  async function checkAdminAccess() {
-    setAdminMessage("");
+                <header className="site-header">
+                    <Link to="/" className="site-logo">
+                        StudySync
+                    </Link>
 
-    try {
-      const response = await fetch(`${API_URL}/api/admin`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+                    <nav className="site-nav">
+                        <Link to="/">Home</Link>
 
-      const data = await response.json();
+                        {token ? (
+                            <>
+                                <Link to="/items">
+                                    Dashboard
+                                </Link>
 
-      if (response.status === 401) {
-        setAdminMessage("401 Unauthorized: Please log in again.");
-        return;
-      }
+                                <span className="nav-user">
+                                    {user?.name}
+                                </span>
 
-      if (response.status === 403) {
-        setAdminMessage("403 Forbidden: You are logged in, but do not have administrator permission.");
-        return;
-      }
+                                <button onClick={logout}>
+                                    Log Out
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <Link to="/login">
+                                    Log In
+                                </Link>
 
-      if (!response.ok) {
-        setAdminMessage(data.error || "Request failed.");
-        return;
-      }
+                                <Link to="/register">
+                                    Register
+                                </Link>
+                            </>
+                        )}
+                    </nav>
+                </header>
 
-      setAdminMessage(data.message);
-    } catch {
-      setAdminMessage("Unable to connect to the backend.");
-    }
-  }
+                <Routes>
+                    <Route
+                        path="/"
+                        element={<Home />}
+                    />
 
-  if (loading) {
-    return <main><p>Loading your dashboard...</p></main>;
-  }
+                    <Route
+                        path="/register"
+                        element={
+                            token
+                                ? <Navigate to="/items" replace />
+                                : <Register />
+                        }
+                    />
 
-  return (
-    <main className="dashboard">
-      <h2>StudySync Dashboard</h2>
+                    <Route
+                        path="/login"
+                        element={
+                            token
+                                ? <Navigate to="/items" replace />
+                                : <Login onLogin={handleLogin} />
+                        }
+                    />
 
-      {error ? (
-        <p role="alert">{error}</p>
-      ) : (
-        <>
-          <h3>Welcome, {profile?.user?.email}!</h3>
-          <p>{profile?.message}</p>
-          <p>Role: {profile?.user?.role}</p>
-        </>
-      )}
+                    <Route
+                        path="/dashboard"
+                        element={<Navigate to="/items" replace />}
+                    />
 
-      <button onClick={checkAdminAccess}>
-        Test Admin Access
-      </button>
+                    <Route
+                        path="/items"
+                        element={
+                            <ProtectedRoute token={token}>
+                                <Items
+                                    token={token}
+                                    user={user}
+                                    onLogout={handleLogout}
+                                />
+                            </ProtectedRoute>
+                        }
+                    />
 
-      {adminMessage && (
-        <p role="status">{adminMessage}</p>
-      )}
-    </main>
-  );
+                    <Route
+                        path="/items/new"
+                        element={
+                            <ProtectedRoute token={token}>
+                                <AssignmentForm
+                                    key="new"
+                                    token={token}
+                                    onLogout={handleLogout}
+                                />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/items/:id"
+                        element={
+                            <ProtectedRoute token={token}>
+                                <ItemDetails
+                                    token={token}
+                                    onLogout={handleLogout}
+                                />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="/items/:id/edit"
+                        element={
+                            <ProtectedRoute token={token}>
+                                <AssignmentForm
+                                    key="edit"
+                                    token={token}
+                                    onLogout={handleLogout}
+                                />
+                            </ProtectedRoute>
+                        }
+                    />
+
+                    <Route
+                        path="*"
+                        element={
+                            <main className="not-found">
+                                <h1>404 - Page Not Found</h1>
+                                <p>
+                                    The page you are looking for
+                                    does not exist.
+                                </p>
+
+                                <Link to="/">
+                                    Return Home
+                                </Link>
+                            </main>
+                        }
+                    />
+                </Routes>
+
+                <footer className="site-footer">
+                    <p>
+                        StudySync — Small steps toward
+                        academic success.
+                    </p>
+                </footer>
+
+            </div>
+        </BrowserRouter>
+    );
 }
-
-// Main application
-function AppContent() {
-  const [token, setToken] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
-  const navigate = useNavigate();
-
-  function handleLogin(newToken, user) {
-    setToken(newToken);
-    setCurrentUser(user);
-    navigate("/dashboard");
-  }
-
-  async function handleLogout() {
-    try {
-      await fetch(`${API_URL}/api/logout`, {
-        method: "POST",
-      });
-    } catch (error) {
-      console.error("Logout request failed:", error);
-    }
-
-    setToken(null);
-    setCurrentUser(null);
-    navigate("/login");
-  }
-
-  return (
-    <div className="app">
-      <header className="app-header">
-        <h1>StudySync</h1>
-
-        <nav>
-          <Link to="/">Home</Link>
-          {" | "}
-          <Link to="/items">Assignments</Link>
-          {" | "}
-
-          {currentUser ? (
-            <>
-              <Link to="/dashboard">Dashboard</Link>
-              {" | "}
-              <span>Logged in: {currentUser.email}</span>
-              {" | "}
-              <button onClick={handleLogout}>Logout</button>
-            </>
-          ) : (
-            <Link to="/login">Login</Link>
-          )}
-        </nav>
-      </header>
-
-      <Routes>
-        <Route path="/" element={<Home />} />
-
-        <Route path="/items" element={<Items />} />
-
-        <Route
-          path="/items/:id"
-          element={<ItemDetails />}
-        />
-
-        <Route
-          path="/login"
-          element={
-            currentUser ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <Login onLogin={handleLogin} />
-            )
-          }
-        />
-
-        <Route
-          path="/dashboard"
-          element={
-            token && currentUser ? (
-              <Dashboard token={token} />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
-
-        <Route
-          path="*"
-          element={
-            <main>
-              <h1>Page Not Found</h1>
-              <Link to="/">Return Home</Link>
-            </main>
-          }
-        />
-      </Routes>
-
-      <footer>
-        <p>StudySync — Small steps. Big progress.</p>
-      </footer>
-    </div>
-  );
-}
-
-function App() {
-  return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
-  );
-}
-
-export default App;

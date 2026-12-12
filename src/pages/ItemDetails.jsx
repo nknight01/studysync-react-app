@@ -1,57 +1,97 @@
-
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import items from "../data/items";
+import { apiRequest } from "../api";
 
-function ItemDetails() {
-  const { id } = useParams();
+export default function ItemDetails({ token, onLogout }) {
+    const { id } = useParams();
 
-  const item = items.find(
-    (assignment) => assignment.id === id
-  );
+    const [assignment, setAssignment] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-  if (!item) {
+    // Retrieve assignment details from the backend
+    useEffect(() => {
+        async function loadAssignment() {
+            try {
+                const data = await apiRequest(
+                    `/api/assignments/${id}`,
+                    "GET",
+                    null,
+                    token
+                );
+
+                setAssignment(data);
+
+            } catch (error) {
+                setError(error.message);
+
+                if (error.status === 401) {
+                    onLogout();
+                }
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        loadAssignment();
+    }, [id, token, onLogout]);
+
+    // Display loading message
+    if (loading) {
+        return <p role="status">Loading assignment...</p>;
+    }
+
+    // Display error message
+    if (error || !assignment) {
+        return (
+            <main className="details-page">
+                <p className="error-message" role="alert">
+                    {error || "Assignment not found."}
+                </p>
+
+                <Link to="/items">Return to Dashboard</Link>
+            </main>
+        );
+    }
+
     return (
-      <main className="item-details">
-        <h1>Assignment Not Found</h1>
+        <main className="details-page">
+            <div className="details-card">
+                <h1>{assignment.title}</h1>
 
-        <p>
-          The assignment you requested does not exist.
-        </p>
+                <p>
+                    <strong>Course:</strong> {assignment.course}
+                </p>
 
-        <p>
-          Requested ID: {id}
-        </p>
+                <p>
+                    <strong>Due Date:</strong>{" "}
+                    {String(assignment.due_date).slice(0, 10)}
+                </p>
 
-        <Link to="/items">
-          Back to Assignments
-        </Link>
-      </main>
+                <p>
+                    <strong>Status:</strong>{" "}
+                    {assignment.completed ? "Completed" : "Pending"}
+                </p>
+
+                <h2>Description</h2>
+
+                <p>
+                    {assignment.description || "No description provided."}
+                </p>
+
+                <div className="form-actions">
+                    <Link
+                        to={`/items/${assignment.id}/edit`}
+                        className="primary-button"
+                    >
+                        Edit Assignment
+                    </Link>
+
+                    <Link to="/items">
+                        Return to Dashboard
+                    </Link>
+                </div>
+            </div>
+        </main>
     );
-  }
-
-  return (
-    <main className="item-details">
-      <h1>{item.title}</h1>
-
-      <p>Assignment ID: {item.id}</p>
-
-      <p>Course: {item.course}</p>
-
-      <p>Status: {item.status}</p>
-
-      <h2>Description</h2>
-
-      <p>{item.description}</p>
-
-      <Link to="/items">
-        Back to Assignments
-      </Link>
-
-      <p>
-        <Link to="/">Back to Home</Link>
-      </p>
-    </main>
-  );
 }
-
-export default ItemDetails;
