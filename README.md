@@ -129,9 +129,23 @@ The following features were manually tested successfully:
 
 ## Deployment
 
-- Frontend: Vercel (planned)
-- Backend: Render (planned)
-- Database: Neon (configured)
+StudySync is deployed and publicly accessible using the following services:
+
+- Frontend: [Vercel](https://studysync-react-app.vercel.app)
+- Backend: [Render](https://studysync-backend-2tx7.onrender.com)
+- Database: Neon PostgreSQL
+
+### Live Application
+
+https://studysync-react-app.vercel.app
+
+### Production Testing
+
+All production tests were completed successfully, including registration, login, logout, assignment management, protected routes, and database persistence.
+
+### Hosting Limitations
+
+The backend is hosted using Render's free hosting plan. The server may become inactive when it is not being used. As a result, the first request or login attempt may take longer than usual.
 
 Live application links will be added after deployment.
 
