@@ -1,126 +1,154 @@
 # StudySync
 
-StudySync is a college study planner designed to help students organize their schedules, track assignments, and set academic goals.
+StudySync is a full-stack college study planner designed to help students organize their coursework, manage assignments, and track their academic progress. The goal of StudySync is to give students a simple and convenient way to stay on top of their academic responsibilities.
 
 ## Features
 
-- Plan class schedules and study sessions.
-- Track homework, projects, and exams.
-- Set manageable academic goals.
-- Responsive layout for smaller screens.
-- User login and logout functionality.
-- Protected student dashboard.
-- Authenticated requests to the backend API.
-- Handles unauthorized and forbidden requests.
+- Create an individual student account.
+- Log in and log out.
+- Create, view, edit, and delete assignments.
+- Organize assignments by course and due date.
+- Mark assignments as complete or incomplete.
+- Filter assignments by completion status.
+- Track overall assignment progress.
+- Save assignments in a persistent database.
+- Protect individual student accounts and assignments.
+- Responsive design for desktop and mobile devices.
 
 ## Technologies Used
 
+### Frontend
 - React
 - JavaScript
 - Vite
-- CSS
 - React Router
-- Fetch API
+- CSS
 
-## Getting Started
+### Backend
+- Node.js
+- Express
+- JSON Web Tokens (JWT)
+- bcryptjs
+
+### Database
+- PostgreSQL
+- Neon
+
+## Running the Application Locally
 
 ### Requirements
 
-Install Node.js and npm before starting.
+- Node.js
+- npm
+- PostgreSQL database connection
 
-### Installation
+### Frontend Setup
 
-1. Clone this repository from GitHub.
-2. Open a terminal in the project folder.
-3. Install the dependencies:
+From the main project folder, run:
 
-   `npm install`
-
-### Run the Development Server
-
-Start the local website:
-
-   `npm run dev`
+    npm install
+    npm run dev
 
 Open the local URL displayed in the terminal.
 
-### Build for Production
+### Backend Setup
 
-Create the production build:
+Open a separate terminal and run:
 
-   `npm run build`
+    cd backend
+    npm install
 
-### Preview the Production Build
+Create a .env file inside the backend folder with the following environment variables:
 
-Test the built website locally:
+    PORT=3000
+    DATABASE_URL=your_database_connection_string
+    JWT_SECRET=your_secure_random_secret
 
-   `npm run preview`
+Initialize the database tables:
 
-## Homework 11 – Route Plan
+    node setup-db.js
 
-| URL | View |
+Start the backend:
+
+    npm start
+
+The backend runs locally on port 3000.
+
+Actual database credentials and authentication secrets should never be committed to GitHub.
+
+## Application Routes
+
+| Route | Purpose |
 |---|---|
-| `/` | Home page – StudySync landing page |
-| `/items` | Item list – displays study assignments |
-| `/items/:id` | Item details – displays the selected assignment |
+| / | Homepage |
+| /register | Create an account |
+| /login | Log in |
+| /items | Assignment dashboard |
+| /items/new | Create an assignment |
+| /items/:id | View assignment details |
+| /items/:id/edit | Edit an assignment |
 
-### Navigation
-
-Users can navigate from the home page to the assignment list and select an assignment to view its details. Internal navigation uses React Router links.
-
-### Data
-
-Assignment details are determined by the ID in the URL. If an assignment ID does not exist, the application displays a not-found message.
-
-### Testing
-
-Navigation is tested by clicking links, entering URLs directly, refreshing pages, using browser Back, and entering an invalid assignment ID.
-
-## Homework 12 – Authentication and Backend Integration
-
-### Login
-
-StudySync includes a login interface that connects to an Express backend.
-
-Users must provide an email and password to access the protected dashboard.
-
-### Authentication
-
-After a successful login, the frontend receives a JSON Web Token (JWT) from the backend. The token is used in authenticated API requests through the Authorization Bearer header.
-
-### Protected Routes
-
-The `/dashboard` route requires authentication. Users who are not logged in are redirected to the login page.
-
-### Backend API Endpoints
+## API Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/login` | Authenticates a user |
-| GET | `/api/me` | Returns protected user information |
-| GET | `/api/admin` | Demonstrates administrator-only access |
-| POST | `/api/logout` | Handles the logout request |
+| POST | /api/auth/register | Register an account |
+| POST | /api/auth/login | Authenticate a user |
+| POST | /api/auth/logout | Handle logout |
+| GET | /api/auth/me | Verify authentication |
+| GET | /api/assignments | Retrieve assignments |
+| POST | /api/assignments | Create an assignment |
+| GET | /api/assignments/:id | Retrieve one assignment |
+| PATCH | /api/assignments/:id | Update an assignment |
+| DELETE | /api/assignments/:id | Delete an assignment |
 
-### Authorization and Error Handling
+## Authentication and Security
 
-- **200 OK:** Request successful.
-- **401 Unauthorized:** User is not authenticated or credentials are invalid.
-- **403 Forbidden:** User is authenticated but does not have permission.
+StudySync uses JSON Web Tokens for authentication and bcryptjs to securely hash user passwords. Protected backend routes require a valid authentication token. Each user can only access assignments associated with their own account.
 
-The frontend displays appropriate messages when authentication or authorization fails.
+Logging out removes the authentication token from the browser. Previously issued tokens expire after one hour.
 
-### Security Notes
+## Testing
 
-- Authentication tokens are maintained in frontend application state.
-- The JWT secret is stored in the backend environment file.
-- Database passwords, server secrets, private API keys, and other sensitive information must never be committed to a public frontend repository.
-- The frontend communicates with the backend using HTTP requests.
+The following features were manually tested successfully:
 
-### Backend Connection
+- Account registration
+- Duplicate account prevention
+- Valid and invalid login attempts
+- Logout functionality
+- Protected routes
+- Assignment creation
+- Assignment viewing
+- Assignment editing
+- Assignment deletion
+- Assignment completion tracking
+- Assignment filtering
+- Database persistence after refreshing
+- Prevention of unauthorized assignment access
+- Production frontend build
 
-The StudySync frontend connects to the backend at:
+## Deployment
 
-`http://localhost:3000`
+- Frontend: Vercel (planned)
+- Backend: Render (planned)
+- Database: Neon (configured)
 
-The backend must be running for login and protected API requests to work.
+Live application links will be added after deployment.
 
+## Future Improvements
+
+- Calendar integration
+- Assignment reminders
+- Study session scheduling
+- Academic goal tracking
+- Password recovery
+
+## Project Planning
+
+The original project requirements, architecture, and development plan are available in [PROJECT_PLAN.md](PROJECT_PLAN.md).
+
+## Conclusion
+
+StudySync was developed as a final project for Application Development II. Throughout the development process, the application grew from a basic React website into a functional full-stack application with authentication, database integration, and assignment management.
+
+This project helped me better understand how frontend development, backend development, and database management work together. It also provided valuable experience with troubleshooting, testing, security, and version control through GitHub.
